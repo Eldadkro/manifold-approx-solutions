@@ -8,4 +8,6 @@ Use this directory for paper notes, interpolation method summaries, and open res
 
 - [Risks when interpolating a C² space curve](c2-space-curve-fitting-risks.md) distinguishes smoothness from regularity and explains how to detect missed bends, unstable curvature, and other fitting errors.
 
+- [Geometric curve interpolation and trajectory interpolation](geometric-curve-interpolation-and-trajectory-interpolation.md) contrasts reconstructing shape with reconstructing motion over time and explains how splines and stochastic models connect.
+
 [Project index](../agents.md)

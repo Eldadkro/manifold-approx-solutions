@@ -1,0 +1,132 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx}
+\usepackage{hyperref}
+\usepackage{cleveref}
+
+\geometry{margin=1in}
+
+\newtheorem{theorem}{Theorem}[section]
+% Share the theorem counter, but reference each environment by its own name.
+\newcommand{\newsharedtheorem}[2]{%
+  \newtheorem{#1}[theorem]{#2}%
+  \AddToHook{env/#1/begin}{\crefalias{theorem}{#1}}%
+}
+\newsharedtheorem{lemma}{Lemma}
+\newsharedtheorem{proposition}{Proposition}
+\newsharedtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newsharedtheorem{definition}{Definition}
+\newsharedtheorem{example}{Example}
+\newsharedtheorem{remark}{Remark}
+
+\title{Title}
+\author{Author}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+	Recently, I encountered the problem of interpolating a trajectory from observations of motion or, more commonly, fitting a trajectory to those observations.
+	I will introduce the problem and distinguish between geometric interpolation and trajectory interpolation.
+	I will then examine where trajectory interpolation is used, what problems arise in practice, and how practitioners address them.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction}
+\label{sec:introduction}
+
+\begin{definition}[Geometric curve interpolation]
+	\label{def:geometric-interpolation}
+	Given ordered spatial points
+	\[
+		p_0,p_1,\ldots,p_n\in\mathbb{R}^3,
+	\]
+	geometric curve interpolation is the problem of finding a curve
+	\[
+		\gamma:[a,b]\to\mathbb{R}^3
+	\]
+	such that
+	\[
+		\gamma(u_i)=p_i
+	\]
+	for parameter values $u_i$. Both the curve $\gamma$ and the parameter values $u_i$ may initially be unknown.
+\end{definition}
+
+Geometric interpolation is concerned with reconstructing the \emph{shape} of a curve from discrete spatial observations. The parameter is chosen or estimated rather than given, and the quantities of interest are geometric: curvature, torsion and arc length. Reparametrization is therefore often desirable, while physical dynamics are usually irrelevant. The same spatial curve can describe infinitely many different trajectories, depending on how it is traversed in time.
+\\
+Or in simpler terms, we care about the curve and not how each point was achived, this however is a very hard problem, because we have no
+prior knowladge on how those points where achived, meaning that solution may not be unique and can depend on the choice
+of parametrization.
+
+Unlike Geometric interpolation, trajectory interpolation is described in the following way.
+
+\begin{definition}[Trajectory interpolation]
+	\label{def:trajectory-interpolation}
+	Given time-stamped observations
+	\[
+		\mathcal{D}=\{(t_i,p_i)\}_{i=0}^{n},
+	\]
+	trajectory interpolation is the problem of finding a continuous trajectory
+	\[
+		\gamma:[0,T]\to\mathbb{R}^3
+	\]
+	such that, in the noiseless setting,
+	\[
+		\gamma(t_i)=p_i,
+	\]
+	or, in the noisy setting,
+	\[
+		p_i=\gamma(t_i)+\varepsilon_i,
+	\]
+	where $\varepsilon_i$ denotes measurement noise.
+\end{definition}
+
+In contrast to \Cref{def:geometric-interpolation}, the parameter is now fixed by physical time rather than chosen or estimated. Consequently, the derivatives of $\gamma$ acquire physical meaning:
+\[
+	\gamma'(t)=v(t)\ \text{(velocity)},\qquad
+	\gamma''(t)=a(t)\ \text{(acceleration)},\qquad
+	\gamma^{(3)}(t)=j(t)\ \text{(jerk)}.
+\]
+Reparametrization is therefore no longer a harmless operation: it changes the physical motion. The quantities of interest are velocity, acceleration and jerk, and the objective is to reconstruct the motion over time rather than only the geometric shape.
+
+\subsection{Main Problems in Trajectory Interpolation}
+
+\begin{center}
+	\small
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.23\linewidth} *{2}{>{\raggedright\arraybackslash}X}@{}}
+		\toprule
+		\textbf{Difficulty}       & \textbf{Consequence}                 & \textbf{Common solution}                   \\
+		\midrule
+		Sparse observations       & Multiple plausible motions           & Motion priors, variational methods         \\
+		Irregular timestamps      & Unequal reconstruction accuracy      & Nonuniform splines, continuous-time models \\
+		Measurement noise         & Overfitting observations             & Smoothing splines, Kalman smoothing        \\
+		Numerical differentiation & Noise amplification                  & Regularization, derivative estimation      \\
+		Outliers                  & Severe trajectory distortion         & Robust loss functions                      \\
+		Long observation gaps     & High uncertainty                     & Gaussian processes, stochastic models      \\
+		Physical constraints      & Impossible reconstructed motions     & Constrained optimization                   \\
+		Unknown dynamics          & Incorrect motion assumptions         & Adaptive or learned motion priors          \\
+		Computational complexity  & Expensive large-scale reconstruction & Sparse GPs, state-space models             \\
+		\bottomrule
+	\end{tabularx}
+\end{center}
+
+\section{Main Results}
+\label{sec:main}
+
+Text.
+
+\bibliographystyle{plain}
+% \bibliography{references}
+
+\end{document}

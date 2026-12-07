@@ -1,0 +1,36 @@
+# LaTeX build products (keep source figures and reference PDFs)
+/paper/*.aux
+/paper/*.log
+/paper/*.out
+/paper/*.toc
+/paper/*.fls
+/paper/*.fdb_latexmk
+/paper/*.synctex.gz
+/paper/*.bbl
+/paper/*.blg
+/paper/*.bcf
+/paper/*.run.xml
+/paper/*.lof
+/paper/*.lot
+
+# Generated experiment outputs; keep indexes and written notes
+/results/**
+!/results/**/
+!/results/**/*.md
+
+# Local Python environment, caches, and build outputs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+/build/
+/dist/
+*.egg-info/
+
+# macOS metadata
+.DS_Store
