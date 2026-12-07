@@ -26,8 +26,8 @@
 \newsharedtheorem{example}{Example}
 \newsharedtheorem{remark}{Remark}
 
-\title{Title}
-\author{Author}
+\title{Continuous-Time Trajectory Reconstruction Using Physics-Informed Gaussian Process Priors}
+\author{Eldad Kronfeld}
 \date{\today}
 
 \begin{document}
@@ -35,40 +35,28 @@
 \maketitle
 
 \begin{abstract}
-	Recently, I encountered the problem of interpolating a trajectory from observations of motion or, more commonly, fitting a trajectory to those observations.
-	I will introduce the problem and distinguish between geometric interpolation and trajectory interpolation.
-	I will then examine where trajectory interpolation is used, what problems arise in practice, and how practitioners address them.
+	Recently, I encountered the problem of interpolating a trajectory from observations of motion or, more commonly, fitting a trajectory to those noisy observations.
+	I will introduce the problem and and examine a solution based on \textbf{GP} prior which lets me connect the variational methods we study,
+	with probablitic approches, in the case of dynamicaly motivated motion we observe in discrite time which we would like to expand to the
+	continuous case.
 \end{abstract}
 
 \tableofcontents
 
+\newpage
 \section{Introduction}
+In my line of work I found a need to "produce" more observation then what I was given as a dataset for classification based tasks.
+the observations were of moving objects in space that follow spacific pre-engineered motion dynamics, which are unkown to me as the learner.
+Sadly, the observation I was given were very sparse, could have been measured, on unequal intervals, noisy but the worst of all in low freaquency.
+meaning I have small amount of points, fewer then I would like. In order to deal with the problem I tried to use regular cubic interpolation, on each
+of the coordinates, but sadly because of the low freaquency of observation, noise and machine $\varepsilon$, some edge case senarios could be produced, for example
+trajectories with cusps, or intersection that could not possibly happen in the real senarios.
+Those I began thinking of a way to deal with the noise and take into account the dynamcis that could produce such trajectories in order to create
+dataset that can be more informative to the classifier later on.
+
+There are many more methods even more advanced or even data-driven however, I decided to not get into it and deal with the foundations in order to
+"kill two birds with one stone" so to speak.
 \label{sec:introduction}
-
-\begin{definition}[Geometric curve interpolation]
-	\label{def:geometric-interpolation}
-	Given ordered spatial points
-	\[
-		p_0,p_1,\ldots,p_n\in\mathbb{R}^3,
-	\]
-	geometric curve interpolation is the problem of finding a curve
-	\[
-		\gamma:[a,b]\to\mathbb{R}^3
-	\]
-	such that
-	\[
-		\gamma(u_i)=p_i
-	\]
-	for parameter values $u_i$. Both the curve $\gamma$ and the parameter values $u_i$ may initially be unknown.
-\end{definition}
-
-Geometric interpolation is concerned with reconstructing the \emph{shape} of a curve from discrete spatial observations. The parameter is chosen or estimated rather than given, and the quantities of interest are geometric: curvature, torsion and arc length. Reparametrization is therefore often desirable, while physical dynamics are usually irrelevant. The same spatial curve can describe infinitely many different trajectories, depending on how it is traversed in time.
-\\
-Or in simpler terms, we care about the curve and not how each point was achived, this however is a very hard problem, because we have no
-prior knowladge on how those points where achived, meaning that solution may not be unique and can depend on the choice
-of parametrization.
-
-Unlike Geometric interpolation, trajectory interpolation is described in the following way.
 
 \begin{definition}[Trajectory interpolation]
 	\label{def:trajectory-interpolation}
@@ -91,7 +79,7 @@ Unlike Geometric interpolation, trajectory interpolation is described in the fol
 	where $\varepsilon_i$ denotes measurement noise.
 \end{definition}
 
-In contrast to \Cref{def:geometric-interpolation}, the parameter is now fixed by physical time rather than chosen or estimated. Consequently, the derivatives of $\gamma$ acquire physical meaning:
+In contrast to geometric interpolation without parametrization, the parameter is now fixed by physical time rather than chosen or estimated. Consequently, the derivatives of $\gamma$ acquire physical meaning:
 \[
 	\gamma'(t)=v(t)\ \text{(velocity)},\qquad
 	\gamma''(t)=a(t)\ \text{(acceleration)},\qquad
@@ -99,32 +87,118 @@ In contrast to \Cref{def:geometric-interpolation}, the parameter is now fixed by
 \]
 Reparametrization is therefore no longer a harmless operation: it changes the physical motion. The quantities of interest are velocity, acceleration and jerk, and the objective is to reconstruct the motion over time rather than only the geometric shape.
 
-\subsection{Main Problems in Trajectory Interpolation}
+\section{Noisy Knots}
+\label{sec:Noisy Knots}
 
-\begin{center}
-	\small
-	\renewcommand{\arraystretch}{1.15}
-	\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.23\linewidth} *{2}{>{\raggedright\arraybackslash}X}@{}}
-		\toprule
-		\textbf{Difficulty}       & \textbf{Consequence}                 & \textbf{Common solution}                   \\
-		\midrule
-		Sparse observations       & Multiple plausible motions           & Motion priors, variational methods         \\
-		Irregular timestamps      & Unequal reconstruction accuracy      & Nonuniform splines, continuous-time models \\
-		Measurement noise         & Overfitting observations             & Smoothing splines, Kalman smoothing        \\
-		Numerical differentiation & Noise amplification                  & Regularization, derivative estimation      \\
-		Outliers                  & Severe trajectory distortion         & Robust loss functions                      \\
-		Long observation gaps     & High uncertainty                     & Gaussian processes, stochastic models      \\
-		Physical constraints      & Impossible reconstructed motions     & Constrained optimization                   \\
-		Unknown dynamics          & Incorrect motion assumptions         & Adaptive or learned motion priors          \\
-		Computational complexity  & Expensive large-scale reconstruction & Sparse GPs, state-space models             \\
-		\bottomrule
-	\end{tabularx}
-\end{center}
+Generally speaking, the methods that solve the variational problem as defined in class:
 
-\section{Main Results}
-\label{sec:main}
+\begin{definition}
+	\label{def:var_prob}
 
-Text.
+	The variational problem for the smoothest interpolant is stated as:
+	\begin{align*}
+		 & \min_{\gamma}\ \int_0^T \big\|\gamma^{(m)}(t)\big\|^2\,\mathrm{d}t                         &
+		\\
+		 & \text{s.t: } \gamma(t_{i}) = p_{i} \text{,} \quad \forall i \in \left\{ 1,\dots n \right\}
+	\end{align*}
+\end{definition}
+The interpolant that solves \cref{def:var_prob} Don't take into account that the measurements can be noisy, in the case of robotics and motion planning,
+it could be because of noisy sensors or encoder which could be sensetive to heat or other enviromental changes
+that could effect it's readings.
+\\
+The problem of noisy measurement require as to assume
+that by passing exactly through the measurements we may follow errornos path, and it will be more banificial to
+use them as ancors to be around and not as knots, which will more then likly enable us to reconstract a function which should look like
+the data-generation function.
+\subsection{Physics Informed trajectory reggression}
+If we assume that the trajectory was generated by a physical system, for example: moving robot,
+a flying object in space or simply a robotic arm in an opration table.
+
+\begin{definition}[Physics-informed trajectory reconstruction]
+	\label{def:physics-informed-reconstruction}
+	Assume an object has position
+	\[
+		\gamma(t)\in\mathbb{R}^3,
+	\]
+	and its full dynamical state is
+	\[
+		X(t)=
+		\begin{pmatrix}
+			\gamma(t) \\
+			v(t)      \\
+			\vdots
+		\end{pmatrix}
+		\in\mathbb{R}^d.
+	\]
+	Suppose the underlying physical system satisfies
+	\[
+		\dot X(t)=f_\theta(X(t),u(t),t)+r(t).
+	\]
+	Here:
+	\begin{center}
+		\small
+		\renewcommand{\arraystretch}{1.15}
+		\begin{tabular}{@{}ll@{}}
+			\toprule
+			\textbf{Quantity} & \textbf{Meaning}                           \\
+			\midrule
+			\(X(t)\)          & Full dynamical state                       \\
+			\(f_\theta\)      & Known or partially known physical dynamics \\
+			\(\theta\)        & Physical system parameters                 \\
+			\(u(t)\)          & External control or forcing                \\
+			\(r(t)\)          & Unmodeled dynamics or disturbances         \\
+			\bottomrule
+		\end{tabular}
+	\end{center}
+	Our observations are
+	\[
+		y_i=h_i(X(t_i))+\varepsilon_i.
+	\]
+	For position-only observations,
+	\[
+		h_i(X(t_i))=\gamma(t_i).
+	\]
+	The reconstruction problem is to estimate
+	\[
+		\hat X(t)\approx X(t).
+	\]
+	while keeping the observation from the reconstruction the same.
+	\[
+		h_i(\hat X(t_i))=y_i.
+	\]
+\end{definition}
+
+\subsection{Noisy Trajectory Reconstruction}
+\label{sec:noisy-trajectory-reconstruction}
+
+Suppose instead that the observations satisfy
+\begin{equation}
+	\label{eq:noisy-observations}
+	p_i=\gamma_0(t_i)+\varepsilon_i,
+\end{equation}
+where $\varepsilon_i\in\mathbb{R}^3$ represents measurement noise.
+
+Assuming the timestamps are accurate, the general regularized trajectory reconstruction problem can be defined as follows.
+
+\begin{definition}[Regularized trajectory reconstruction]
+	\label{def:regularized-trajectory-reconstruction}
+	Given an admissible space of trajectories $\mathcal{V}$, a measurement loss function $\mathcal{L}$, a regularization functional $\mathcal{R}$ and a regularization parameter $\lambda>0$, seek
+	\begin{equation}
+		\label{eq:regularized-reconstruction}
+		\hat\gamma_\lambda=
+		\underset{\gamma\in\mathcal{V}}{\operatorname{argmin}}
+		\left\{
+		\underbrace{\sum_{i=1}^n
+			\mathcal{L}(\gamma(t_i),p_i)}_{\text{Data fidelity}}
+		+
+		\underbrace{\lambda\mathcal{R}(\gamma)}_{\text{Motion prior}}
+		\right\}.
+	\end{equation}
+\end{definition}
+
+For example choosing $\mathcal R(\gamma)= \int_0^T\|\gamma^{(m)}(t)\|^2dt.$ introduce smoothest interpolant,
+which then panalize interpolant with big changes to the $m-$th degree derivatives, however the choice of
+$R$	encodes our assumption for the underlying trajectory.
 
 \bibliographystyle{plain}
 % \bibliography{references}
