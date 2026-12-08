@@ -167,7 +167,6 @@ a flying object in space or simply a robotic arm in an opration table.
 		h_i(\hat X(t_i))=y_i.
 	\]
 \end{definition}
-
 \subsection{Noisy Trajectory Reconstruction}
 \label{sec:noisy-trajectory-reconstruction}
 
@@ -199,6 +198,38 @@ Assuming the timestamps are accurate, the general regularized trajectory reconst
 For example choosing $\mathcal R(\gamma)= \int_0^T\|\gamma^{(m)}(t)\|^2dt.$ introduce smoothest interpolant,
 which then panalize interpolant with big changes to the $m-$th degree derivatives, however the choice of
 $R$	encodes our assumption for the underlying trajectory.
+
+\subsection{From smoothness to physical dynamics}
+Suppose that instead of assuming smoothness, we have knowledge of the underlying dynamics:
+\[
+	\dot X(t)=f_\theta(X(t),u(t),t).
+\]
+
+Since the model may be inaccurate, introduce a residual:
+\[
+	\dot X(t)=f_\theta(X(t),u(t),t)+r(t).
+\]
+
+We can now introduce a more meaningful regularization functional:
+\[
+	\mathcal R(X)=
+	\int_0^T
+	\|\dot X(t)-f_\theta(X(t),u(t),t)\|^2dt
+\]
+
+Instead of penalizing derivatives directly, we penalize deviations from the expected physical dynamics.
+
+The resulting reconstruction problem is
+\[
+	\begin{aligned}
+		\hat X=\arg\min_X\Bigg\{
+		 & \sum_{i=0}^n
+		\|h_i(X(t_i))-p_i\|^2 \\
+		 & +\lambda\int_0^T
+		\|\dot X(t)-f_\theta(X(t),u(t),t)\|^2dt
+		\Bigg\}.
+	\end{aligned}
+\]
 
 \bibliographystyle{plain}
 % \bibliography{references}
