@@ -29,7 +29,7 @@
 \newsharedtheorem{example}{Example}
 \newsharedtheorem{remark}{Remark}
 
-\title{Continuous-Time Trajectory Reconstruction Using Physics-Informed Gaussian Process Priors}
+\title{Continuous-Time Trajectory Reconstruction Using Physics-Informed Priors}
 \author{Eldad Kronfeld}
 \date{\today}
 
@@ -105,8 +105,8 @@ Generally speaking, the methods that solve the variational problem as defined in
 		 & \text{s.t: } \gamma(t_{i}) = p_{i} \text{,} \quad \forall i \in \left\{ 1,\dots n \right\}
 	\end{align*}
 \end{definition}
-The interpolant that solves \cref{def:var_prob} Don't take into account that the measurements can be noisy, i
-n the case of robotics and motion planning,
+The interpolant that solves \cref{def:var_prob} Don't take into account that the measurements \\
+can be noisy, in the case of robotics and motion planning,
 it could be because of noisy sensors or encoder which could be sensetive to heat or other enviromental changes
 that could effect it's readings.
 \\
@@ -169,22 +169,40 @@ where $f_\theta$ describes the nominal dynamics, $\theta$ denotes known model pa
 \end{definition}
 
 \subsection{Linear Dynamics Solution Using Splines}
-In order to provide a simple solution we will restrict ourselfs to $\mathcal{V}$ is a finite dimensional Spline space.
-And to linear dynamics:
-$$
-	f_\theta(\gamma(t),\gamma'(t),u(t),t) = F_{0}\gamma'' + F_{1}\gamma' + B(t)u(t) + r(t)
-$$
-then, assuming that we have a basis $\{ \phi{i} \}_{M} \subset \mathcal{V}$ and we approximate our trajectories like
-$$
-	\gamma_{c} = \sum_{i=1}^{M} c_{j} \phi_{j}(t)
-$$
-Define the measurement matrix $A$, regularization matrix $K$ and forcing vector $b$ by
-\begin{align*}
-	A_{ij} & =\phi_j(t_i),\qquad \mathbf p=(p_0,\ldots,p_n)^\top,     \\
-	K_{jk} & =\int_0^T(\mathcal D\phi_j)(t)(\mathcal D\phi_k)(t)\,dt, \\
-	b_j    & =\int_0^T(\mathcal D\phi_j)(t)g(t)\,dt.
-\end{align*}
-Substituting the spline expansion into the objective yields, up to a constant independent of $c$,
+Suppose the nominal acceleration in \cref{eq:dynamics} is linear in position, velocity, and input:
+\[
+	f_\theta(\gamma(t),\gamma'(t),u(t),t)
+	=F_0(t)\gamma(t)+F_1(t)\gamma'(t)+B(t)u(t).
+\]
+Separate the known forcing $g(t)=B(t)u(t)$ from the linear differential operator
+\[
+	(\mathcal D\gamma)(t)=\gamma''(t)-F_0(t)\gamma(t)-F_1(t)\gamma'(t).
+\]
+Then $\mathcal D\gamma_0-g=r$ for the true trajectory. The disturbance $r$ need not be observed:
+for a candidate trajectory $\gamma$, the physical consistency term in \cref{eq:physics} penalizes
+$\int_0^T\norm{(\mathcal D\gamma)(t)-g(t)}^2\,dt$.
+
+Choose scalar spline basis functions $\phi_1,\ldots,\phi_M\in H^2([0,T])$ and give each a coefficient $c_j\in\R^3$. Set
+\[
+	S(t)=\begin{bmatrix}\phi_1(t)I_3 & \cdots & \phi_M(t)I_3\end{bmatrix},\qquad
+	c=(c_1^\top,\ldots,c_M^\top)^\top\in\R^{3M}.
+\]
+Then $\gamma_c(t)=S(t)c$. Stack the evaluation matrices and positions in observation order:
+\[
+	A=\begin{bmatrix}S(t_0)\\ \vdots\\ S(t_n)\end{bmatrix}\in\R^{3(n+1)\times 3M},\qquad
+	\mathbf p=\begin{bmatrix}p_0\\ \vdots\\ p_n\end{bmatrix}\in\R^{3(n+1)}.
+\]
+Applying the dynamics to each column of $S$ gives
+\[
+	L(t)=S''(t)-F_0(t)S(t)-F_1(t)S'(t)\in\R^{3\times 3M}.
+\]
+Thus $(\mathcal D\gamma_c)(t)-g(t)=L(t)c-g(t)$. Off-diagonal entries in the $3\times3$ matrices $F_0$ and $F_1$ allow the acceleration along one axis to depend on position or velocity along another. If both matrices are diagonal, the fit separates into three scalar problems.
+
+Define the regularization matrix and forcing vector by
+\[
+	K=\int_0^T L(t)^\top L(t)\,dt,\qquad b=\int_0^T L(t)^\top g(t)\,dt.
+\]
+Expanding the squared residual and dropping the constant $\lambda\int_0^T\norm{g(t)}^2\,dt$ gives
 \[
 	J(c)=\norm{Ac-\mathbf p}^2+\lambda(c^\top Kc-2b^\top c).
 \]
@@ -200,7 +218,7 @@ Substituting the spline expansion into the objective yields, up to a constant in
 		c^\top Kc>0$. The objective is strictly convex, and setting its gradient to zero gives
 	\cref{eq:normal}.
 \end{proof}
-The continuous estimate is then $\hat\gamma(t)=\sum_j\hat c_j\phi_j(t)$, including between observation
+The continuous estimate is then $\hat\gamma(t)=S(t)\hat c$, including between observation
 times. Local B-spline support yields sparse or banded matrices for local differential operators.
 For nonlinear dynamics, the same variational formulation applies, but the discrete problem generally
 becomes nonlinear and may be nonconvex.
