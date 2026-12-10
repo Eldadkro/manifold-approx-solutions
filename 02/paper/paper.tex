@@ -48,18 +48,11 @@
 
 \newpage
 \section{Introduction}
-In my line of work I found a need to "produce" more observation then what I was given as a dataset for classification based tasks.
-the observations were of moving objects in space that follow spacific pre-engineered motion dynamics, which are unkown to me as the learner.
-Sadly, the observation I was given were very sparse, could have been measured, on unequal intervals, noisy but the worst of all in low freaquency.
-meaning I have small amount of points, fewer then I would like. In order to deal with the problem I tried to use regular cubic interpolation, on each
-of the coordinates, but sadly because of the low freaquency of observation, noise and machine $\varepsilon$, some edge case senarios could be produced, for example
-trajectories with cusps, or intersection that could not possibly happen in the real senarios.
-Those I began thinking of a way to deal with the noise and take into account the dynamcis that could produce such trajectories in order to create
-dataset that can be more informative to the classifier later on.
-
-There are many more methods even more advanced or even data-driven however, I decided to not get into it and deal with the foundations in order to
-"kill two birds with one stone" so to speak.
 \label{sec:introduction}
+This problem arose in a classification task for which only sparse, irregularly timed position measurements were available.
+The goal was to estimate where a moving object had been between observations, not to treat those estimates as new measurements.
+Coordinate-wise cubic interpolation fills the gaps, but it passes through each noisy position exactly and does not use what is known about the motion.
+This raises the question studied here: if an approximate acceleration model is available, how can it guide reconstruction without requiring the trajectory to obey it exactly?
 
 \begin{definition}[Trajectory interpolation]
 	\label{def:trajectory-interpolation}
@@ -92,6 +85,8 @@ Reparametrization is therefore no longer a harmless operation: it changes the ph
 
 \section{Noisy Knots}
 \label{sec:Noisy Knots}
+
+We first formulate the reconstruction problem for motion in three dimensions. To keep the spline derivation simple, we then specialize to motion on a line, with one scalar position at each observation time.
 
 Generally speaking, the methods that solve the variational problem as defined in class:
 
@@ -168,7 +163,9 @@ where $f_\theta$ describes the nominal dynamics, $\theta$ denotes known model pa
 	\end{equation}
 \end{definition}
 
-\subsection{Linear Dynamics Solution Using Splines}
+\subsection{Spline Reconstruction for Scalar Linear Dynamics}
+For simplicity, this subsection treats motion on a line: $\gamma(t)\in\R$ is a scalar position and $p_i\in\R$ is its measurement at time $t_i$. The same calculation applies separately to each coordinate of a spatial trajectory if its dynamics do not couple coordinates.
+
 Suppose the nominal acceleration in \cref{eq:dynamics} is linear in position, velocity, and input:
 \[
 	f_\theta(\gamma(t),\gamma'(t),u(t),t)
@@ -180,29 +177,19 @@ Separate the known forcing $g(t)=B(t)u(t)$ from the linear differential operator
 \]
 Then $\mathcal D\gamma_0-g=r$ for the true trajectory. The disturbance $r$ need not be observed:
 for a candidate trajectory $\gamma$, the physical consistency term in \cref{eq:physics} penalizes
-$\int_0^T\norm{(\mathcal D\gamma)(t)-g(t)}^2\,dt$.
+$\int_0^T ((\mathcal D\gamma)(t)-g(t))^2\,dt$.
 
-Choose scalar spline basis functions $\phi_1,\ldots,\phi_M\in H^2([0,T])$ and give each a coefficient $c_j\in\R^3$. Set
+Choose spline basis functions $\phi_1,\ldots,\phi_M\in H^2([0,T])$ and write
 \[
-	S(t)=\begin{bmatrix}\phi_1(t)I_3 & \cdots & \phi_M(t)I_3\end{bmatrix},\qquad
-	c=(c_1^\top,\ldots,c_M^\top)^\top\in\R^{3M}.
+	\gamma_c(t)=\sum_{j=1}^M c_j\phi_j(t),\qquad c=(c_1,\ldots,c_M)^\top\in\R^M.
 \]
-Then $\gamma_c(t)=S(t)c$. Stack the evaluation matrices and positions in observation order:
+Set $A_{ij}=\phi_j(t_i)$ and $\mathbf p=(p_0,\ldots,p_n)^\top$, so that $Ac-\mathbf p$ collects the position errors.
+By linearity, $\mathcal D\gamma_c=\sum_j c_j\mathcal D\phi_j$. Define
 \[
-	A=\begin{bmatrix}S(t_0)\\ \vdots\\ S(t_n)\end{bmatrix}\in\R^{3(n+1)\times 3M},\qquad
-	\mathbf p=\begin{bmatrix}p_0\\ \vdots\\ p_n\end{bmatrix}\in\R^{3(n+1)}.
+	K_{jk}=\int_0^T (\mathcal D\phi_j)(t)(\mathcal D\phi_k)(t)\,dt,\qquad
+	b_j=\int_0^T (\mathcal D\phi_j)(t)g(t)\,dt.
 \]
-Applying the dynamics to each column of $S$ gives
-\[
-	L(t)=S''(t)-F_0(t)S(t)-F_1(t)S'(t)\in\R^{3\times 3M}.
-\]
-Thus $(\mathcal D\gamma_c)(t)-g(t)=L(t)c-g(t)$. Off-diagonal entries in the $3\times3$ matrices $F_0$ and $F_1$ allow the acceleration along one axis to depend on position or velocity along another. If both matrices are diagonal, the fit separates into three scalar problems.
-
-Define the regularization matrix and forcing vector by
-\[
-	K=\int_0^T L(t)^\top L(t)\,dt,\qquad b=\int_0^T L(t)^\top g(t)\,dt.
-\]
-Expanding the squared residual and dropping the constant $\lambda\int_0^T\norm{g(t)}^2\,dt$ gives
+Expanding the squared residual and dropping the constant $\lambda\int_0^T g(t)^2\,dt$ gives
 \[
 	J(c)=\norm{Ac-\mathbf p}^2+\lambda(c^\top Kc-2b^\top c).
 \]
@@ -218,19 +205,29 @@ Expanding the squared residual and dropping the constant $\lambda\int_0^T\norm{g
 		c^\top Kc>0$. The objective is strictly convex, and setting its gradient to zero gives
 	\cref{eq:normal}.
 \end{proof}
-The continuous estimate is then $\hat\gamma(t)=S(t)\hat c$, including between observation
+The continuous estimate is then $\hat\gamma(t)=\sum_{j=1}^M\hat c_j\phi_j(t)$, including between observation
 times. Local B-spline support yields sparse or banded matrices for local differential operators.
 For nonlinear dynamics, the same variational formulation applies, but the discrete problem generally
 becomes nonlinear and may be nonconvex.
 
-\section{Usage In Industry}
-Physics-informed trajectory reconstruction has applications in robotics, autonomous vehicles, \\
-aerospace engineering, and industrial motion control. In robotics, known mechanical dynamics and control inputs can improve the estimation of
-robotic arm trajectories from noisy sensor measurements. Similarly, in autonomous navigation and aerospace applications,
-physical motion models can assist in reconstructing trajectories during periods of sparse or missing observations. Incorporating physical
-knowledge can therefore improve reconstruction accuracy while reducing physically implausible motion.
+\section{What the Motion Model Contributes}
+For motion on a line, a penalty on squared acceleration favors constant velocity: every trajectory of the form $\gamma(t)=x_0+v_0t$ incurs zero penalty.
+If a known input instead predicts a constant acceleration $a_0$, the motion penalty becomes
+\[
+	\int_0^T \bigl(\gamma''(t)-a_0\bigr)^2\,dt.
+\]
+Now $\gamma(t)=x_0+v_0t+\tfrac12 a_0t^2$ incurs zero penalty, even when $a_0$ is nonzero.
+The measurements and their fitting term are the same in both cases; what changes is which trajectories the model favors between observations.
 
-\section{Advantages and limitation}
+This preference is useful only to the extent that the nominal dynamics describe the motion.
+During a long gap, a misspecified model can favor an incorrect trajectory, especially when $\lambda$ gives the motion penalty a large weight.
+\Cref{prop:unique} guarantees a single spline estimate under the stated condition, not that the estimate recovers the true path or improves downstream classification.
+
+\section{Limitation}
+In order to effectivly gain better reconstruction then the smoothest interpolant, we need to introduce a lot of "inductive bias", we require a small set $\mathcal{V}$ of
+admissible functions which already make us lose some generality, in addition we need to model the dynamics apriory, unlike cubic spline for example, which we could use without
+any prior knowledge, we need to understand and adapt the regressor to a spacific dynamic, which could be costly if we are wrong, lastly, the matricies $A, K$ may not be
+have $\ker(A)\cap\ker(K)=\{0\}$, which will not garenty a unique solution.
 
 \bibliographystyle{plain}
 % \bibliography{references}
