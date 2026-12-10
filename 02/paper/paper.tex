@@ -38,10 +38,10 @@
 \maketitle
 
 \begin{abstract}
-	Recently, I encountered the problem of interpolating a trajectory from observations of motion or, more commonly, fitting a trajectory to those noisy observations.
-	I will introduce the problem and and examine a solution based on \textbf{GP} prior which lets me connect the variational methods we study,
-	with probablitic approches, in the case of dynamicaly motivated motion we observe in discrite time which we would like to expand to the
-	continuous case.
+	We study how to reconstruct a continuous three-dimensional trajectory from sparse, noisy position measurements taken at irregular times.
+	Rather than interpolating each measurement exactly, we balance the squared position errors against the integrated squared difference between the trajectory's acceleration and the acceleration predicted by a motion model.
+	For linear dynamics, representing the trajectory in a spline basis reduces the reconstruction to a linear system.
+	The estimate is unique if the only spline that vanishes at every observation time and satisfies the homogeneous dynamics is the zero trajectory.
 \end{abstract}
 
 \tableofcontents
