@@ -1,0 +1,145 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,top=23mm,bottom=23mm,headheight=14pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,newtxtext,newtxmath,microtype}
+\usepackage{graphicx,booktabs,caption,xcolor,fancyhdr}
+\usepackage[hidelinks,pdftitle={Tension and smoothness in four-point subdivision},
+  pdfauthor={Eldad Kronfeld}]{hyperref}
+\graphicspath{{../results/}}
+\definecolor{ink}{HTML}{18364A}
+\definecolor{teal}{HTML}{006F69}
+\captionsetup{font=small,labelfont={bf,color=teal},skip=5pt,hypcap=false}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}Manifold Approximation\quad /\quad Assignment 03}
+\fancyhead[R]{\small\sffamily\color{ink}Eldad Kronfeld, Gali ??}
+\fancyfoot[C]{\small\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{6pt}
+\setlength{\belowdisplayskip}{6pt}
+\raggedbottom
+\newcommand{\heading}[1]{\par\medskip{\large\sffamily\bfseries\color{ink}#1\par}\nobreak}
+\newcommand{\lead}[1]{\textbf{\color{teal}#1}}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\R}{\mathbb R}
+\begin{document}
+
+{\LARGE\bfseries\color{ink}Tension and smoothness in four-point subdivision\par}
+\smallskip
+\lead{Abstract.} Refining a polygon can shorten every edge without smoothing a single corner. We study how the tension $\omega$ in four-point interpolatory subdivision affects edge length, displacement between levels and changes in slope. We validate the rule on polynomial data, then refine three closed polygons ten times at each of 43 tensions. At $\omega=1/16$ the largest slope jump falls to about $0.34$--$1.07\%$ of its initial value. At $\omega=1/4$ the edges also shrink, but the largest slope jump grows on all three inputs.
+
+\heading{1\quad From a control polygon to a curve}
+Let $P_i^{[0]}\in\R^2$ be $N$ ordered control points. At level $k$ we join successive points by straight segments to form $C_k$, with $C_k(i2^{-k})=P_i^{[k]}$. The parameter is uniform in the index, not in arc length. We close the polygon by reading indices modulo $2^kN$, without storing the first point twice.
+
+Write $p_i=P_i^{[k]}$, $q_i=P_i^{[k+1]}$ and $d_i=p_{i+1}-p_i$. The four-point rule~\cite{dyn1987} keeps every old vertex and inserts one point on each parameter interval:
+\begin{equation}\label{eq:step}
+	q_{2i}=p_i,\qquad q_{2i+1}=\underbrace{\tfrac12(p_i+p_{i+1})}_{\text{edge midpoint}}
+	+\underbrace{\omega(d_{i-1}-d_{i+1})}_{\text{correction}}.
+\end{equation}
+Our NumPy implementation reads all four neighbors from the old array and interleaves retained and inserted points in a new array. The correction vanishes on a uniformly sampled straight line. It need not vanish on a line sampled at unequal intervals.
+
+\lead{Why $1/16$?} At this tension the odd weights are $(-1,9,9,-1)/16$. The Deslauriers--Dubuc rule~\cite{deslauriers1989} uses these Lagrange weights to evaluate the cubic through four equally spaced samples at the middle of the central interval. For a smooth function with sample spacing $h$, the cubic interpolation error there is of order $h^4$: the rule reproduces degrees zero through three, not degree four. If $S_\omega$ denotes one step, then
+\[
+	S_\omega=(1-16\omega)S_0+16\omega S_{1/16}.
+\]
+Thus $0\leq\omega\leq1/16$ blends two insertion rules. Negative values extrapolate past the midpoint, and values above $1/16$ extend the cubic correction. This identity applies to a single step on the same input; it does not express the limit as a blend of two curves.
+
+\begin{minipage}{\linewidth}
+	\centering\includegraphics[width=\linewidth]{control_polygons.png}
+	\captionof{figure}{The hexagon tests symmetry. The asymmetric polygon has a sharp tip between two inward corners. The staircase places equally spaced straight runs next to right-angle turns.}
+	\label{fig:inputs}
+\end{minipage}
+
+\lead{Experiment.} We restarted each polygon in Figure~\ref{fig:inputs} from its original coordinates for every $\omega\in\{m/64:-20\le m\le20,\ m\in\mathbb Z\}\cup\{-1/2,1/2\}$. The 129 runs produced 1,419 records, including level zero. After ten steps the three polygons have 6,144, 7,168 and 16,384 vertices, respectively.
+
+\newpage
+\heading{2\quad Validation and convergence diagnostics}
+\lead{Independent checks.} Before the sweep we compared the vectorized rule with a loop using the four weights $(-\omega,1/2+\omega,1/2+\omega,-\omega)$. As a hand check, the bottom edge of the counterclockwise square $[0,2]^2$ acquires the point $(1,-1/4)$ at $\omega=1/16$. Its negative height checks the sign of the correction and the use of the closing edge. We also checked interpolation, cyclic shifts, affine transformations and preservation of the input. All 42 tests passed, including the diagnostics and the sweep output.
+
+\lead{Polynomial tests.} Wrapping an ordinary polynomial around a period introduces an artificial seam. For these tests we therefore inserted a point only where all four samples were available, dropping the two outermost old samples at each step. We checked uniform affine data at several tensions. For $P(t)=(t,t^3-2t^2+t+1)$, initially sampled at the integers from $-4$ to $4$, four steps at $1/16$ reproduced the exact values on each retained dyadic grid to absolute and relative tolerances of $10^{-12}$. This tests cubic reproduction, not convergence to a prescribed cubic spline. Separately, at zero tension we checked the linear interpolant along every edge of a closed polygon with corners.
+
+\lead{Three measurements.} We use Euclidean norms and include the closing edge. At each level we record
+\begin{align*}
+	D_k & = \max_i\norm{d_i},                            &  & \text{longest edge},                    \\
+	E_k & = \max_i\norm{q_{2i+1}-\tfrac12(p_i+p_{i+1})}, &  & \text{change from level $k$ to $k+1$},  \\
+	J_k & = 2^k\max_i\norm{d_i-d_{i-1}},                 &  & \text{largest jump in parameter slope}.
+\end{align*}
+The curves agree at old vertices and their difference is linear on each half-edge. Thus $E_k=\norm{C_{k+1}-C_k}_\infty$ exactly. The last measured change is $E_9$, not $E_{10}$. At $\omega=0$ we have $D_k=2^{-k}D_0$, $E_k=0$ and $J_k=J_0$: every edge shortens while every corner survives.
+
+\lead{When do the polygons converge?} The two children of $d_i$ are $\tfrac12 d_i\pm\omega(d_{i-1}-d_{i+1})$, with the plus sign first. Consequently,
+\begin{equation}\label{eq:bound}
+	D_{k+1}\le(\tfrac12+2|\omega|)D_k,\qquad E_k\le 2|\omega|D_k.
+\end{equation}
+For $|\omega|<1/4$, geometric decay makes $\sum_k E_k$ finite, so the curves are uniformly Cauchy. At $\omega=\pm1/4$ the first bound becomes inconclusive. To see why the endpoints still converge, apply the edge rule twice. The rows below multiply $(d_{i-2},d_{i-1},d_i,d_{i+1})/16$ to give two of the four resulting edges. The other two use reflected rows on a shifted stencil.
+\[
+	\begin{array}{c|rr}
+		\omega & 16d''_{4i}\text{ coefficients} & 16d''_{4i+1}\text{ coefficients} \\ \hline
+		+1/4   & (-1,5,3,-3)                    & (1,-1,5,-1)                      \\
+		-1/4   & (-1,-3,7,1)                    & (1,-1,1,3)
+	\end{array}
+\]
+The largest absolute row sum is $12/16$ after scaling, hence $D_{k+2}\le3D_k/4$. The same convergence argument applies. These are sufficient bounds, not a divergence test outside the interval.
+
+\lead{When do slopes converge?} Put $s_i=2^k(d_i-d_{i-1})$, so $J_k=\max_i\norm{s_i}$. One step gives
+\[
+	s'_{2i}=(1-4\omega)s_i-2\omega(s_{i-1}+s_{i+1}),\qquad
+	s'_{2i+1}=4\omega(s_i+s_{i+1}).
+\]
+For $0<\omega\le1/8$, substituting once more gives absolute coefficient sums $1-4\omega$, $4\omega+16\omega^2$, $4\omega$, $4\omega+16\omega^2$ for the four residue classes modulo four. In particular,
+\[
+	J_{k+2}\le \max\{1-4\omega,\,4\omega+16\omega^2\}\,J_k .
+\]
+The factor is strictly below one, so $\sum_k J_k<\infty$. Each child slope differs from its parent by at most $4|\omega|J_k$. The piecewise constant slopes therefore converge uniformly, and their limit is continuous since linear interpolation of adjacent slopes changes them by at most $J_k\to0$. Integrating gives a $C^1$ limit. This sufficient interval excludes zero.
+
+\newpage
+\heading{3\quad What happens at a corner?}
+The staircase makes it possible to compare a straight run and a sharp turn in the same experiment. Along its base the points $P_0,\ldots,P_4$ are equally spaced. At the first step the middle two edges receive their exact midpoints for every tension. The edge $P_3P_4$, however, has a vertical neighbor. Substituting the coordinates into~\eqref{eq:step} gives
+\[
+	q_7=(0.75,-1)+\omega(0.5,-0.5).
+\]
+A positive tension pushes the new point below the base, whereas a negative tension pushes it inside. Interpolation fixes the original corner in both cases. It is the approach to that corner that changes.
+
+\begin{minipage}{\linewidth}
+	\centering\includegraphics[width=\linewidth]{staircase.png}
+	\captionof{figure}{Staircase after ten steps. The colored segments connect the computed vertices in order; no spline is fitted. Dots mark the input vertices. The $+1/2$ panel uses a separate scale. The plots below use the same colors to track $D_k$, $E_k$ and $J_k$ on logarithmic axes. The zero-tension trace of $E_k$ is identically zero.}
+	\label{fig:stairs}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+	\centering\small
+	\captionof{table}{Staircase diagnostics relative to the initial polygon, rounded to three significant figures.}
+	\begin{tabular*}{0.98\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+		\toprule
+		$\omega$ & $-1/2$ & $-1/4$ & $0$ & $1/16$ & $1/8$ & $1/4$ \\
+		\midrule
+		$D_{10}/D_0$ & 1.05 & 0.101 & 0.000977 & 0.00115 & 0.00154 & 0.00694 \\
+		$E_9/D_0$ & 0.969 & 0.0387 & 0 & $6.07\times10^{-6}$ & $4.78\times10^{-5}$ & 0.00366 \\
+		$J_{10}/J_0$ & $1.41\times10^3$ & 147 & 1 & 0.0107 & 0.0692 & 5.31 \\
+		\bottomrule
+	\end{tabular*}
+\end{minipage}
+
+\lead{Short edges can conceal sharp turns.} At $1/16$ the staircase rounds off between successive vertices. At $1/4$ small oscillations appear along its edges. In both cases the longest edge is below $1\%$ of its initial length by level ten. The slope jumps distinguish the two cases: $J_{10}/J_0$ is $0.0107$ at $1/16$, but $5.31$ at $1/4$. At $-1/4$ the slope jump grows by a factor of about $147$, even though the two-step bound guarantees convergence of the positions.
+
+\lead{A check for nonconvergence.} The dense bands at $-1/2$ are easier to interpret with a separate test. Take six periodic vertices with heights $(0,1,1,3,1,1)$. The height at the first vertex stays zero. The weights at $-1/2$ are $(1/2,0,0,1/2)$, so each new neighbor of that vertex has height one, and its previous nearest neighbors become the next nearest. This repeats indefinitely. The nearest height gap stays one as the parameter spacing tends to zero, ruling out a continuous limit for this input. We checked this invariant for six steps.
+
+\newpage
+\heading{4\quad Comparing the full tension sweep}
+To compare shapes of different sizes, we divide lengths and displacements by $D_0$ and slope jumps by $J_0$. Figure~\ref{fig:overview} shows every measured tension. Each point represents the end of one run, whereas Figure~\ref{fig:stairs} shows how selected runs evolved.
+
+\begin{minipage}{\linewidth}
+	\centering\includegraphics[width=0.95\linewidth]{overview.png}
+	\captionof{figure}{Normalized diagnostics for the three polygons. The dotted vertical line marks $1/16$. The dashed horizontal line marks $J_{10}=J_0$. We leave the gaps between $\pm5/16$ and $\pm1/2$ unconnected because those intervals were not sampled.}
+	\label{fig:overview}
+\end{minipage}
+
+\lead{Cubic reproduction and smoothness.} At $1/16$ the final displacement $E_9/D_0$ ranges from $1.43\times10^{-6}$ to $6.07\times10^{-6}$. All three polygons also have small slope jumps. Yet the cubic rule does not always minimize the measured jump: on the asymmetric polygon, increasing the tension from $1/16$ to $5/64$ lowers $J_{10}/J_0$ from $0.00750$ to $0.00521$. On the hexagon it raises the ratio from $0.00342$ to $0.00359$. Exact polynomial reproduction and a small finite-level slope jump are different properties.
+
+\lead{Conclusions.} Midpoint refinement gives the smallest possible displacement but leaves the original corners intact. Positive tensions through $1/8$ give a smooth limit by the slope estimate, and $1/16$ also reproduces cubics. Both quarter tensions illustrate why convergence of positions alone is insufficient. At $\pm1/2$, the last displacement is still at least $43\%$ of $D_0$ for all three polygons. Ten levels reveal this lack of stabilization but cannot establish a sharp boundary for convergence or differentiability.
+
+\begingroup\small
+\bibliographystyle{plain}
+\bibliography{references}
+\endgroup
+\end{document}
