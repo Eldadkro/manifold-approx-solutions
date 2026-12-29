@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.pytest_cache/
+
+# LaTeX intermediates (keep the final paper PDF)
+/paper/*.aux
+/paper/*.bbl
+/paper/*.blg
+/paper/*.fdb_latexmk
+/paper/*.fls
+/paper/*.log
+/paper/*.out
+/paper/*.synctex*
+/paper/*.toc
+/paper/*.lof
+/paper/*.lot
