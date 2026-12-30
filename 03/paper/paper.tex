@@ -175,7 +175,7 @@ A positive tension pushes the new point below the base, whereas a negative tensi
 \newpage
 \heading{6\quad Comparing the full tension sweep}
 The 129 runs produced 1,419 records over levels 0--10. At level ten, the hexagon, asymmetric polygon and staircase have 6,144, 7,168 and 16,384 vertices, respectively.
-To compare shapes of different sizes, we divide lengths and displacements by $D_0$ and slope jumps by $J_0$. Figure~\ref{fig:overview} shows every measured tension. Each point represents the end of one run, whereas Figure~\ref{fig:stairs} shows how selected runs evolved.
+To compare shapes of different sizes, we divide lengths and displacements by $D_0$ and slope jumps by $J_0$. Figure~\ref{fig:overview} shows every measured tension. Each point represents the end of one run. Figure~\ref{fig:stairs} and Appendix~\ref{app:results} show how selected runs evolved.
 
 \begin{minipage}{\linewidth}
 	\centering\includegraphics[width=0.95\linewidth]{overview.png}
@@ -191,4 +191,23 @@ To compare shapes of different sizes, we divide lengths and displacements by $D_
 \bibliographystyle{plain}
 \bibliography{references}
 \endgroup
+
+\clearpage
+\appendix
+\refstepcounter{section}\label{app:results}
+\heading{Appendix \thesection\quad Refinement of the hexagon and asymmetric polygon}
+Figures~\ref{fig:hexagon} and~\ref{fig:asymmetric} use the same eight tensions and colors as the staircase in Figure~\ref{fig:stairs}. Each panel links a level-ten curve to its histories of $D_k$, $E_k$ and $J_k$. The $+1/2$ curve uses a separate spatial scale.
+
+\begin{minipage}{\linewidth}
+	\centering\includegraphics[width=\linewidth]{hexagon.png}
+	\captionof{figure}{Regular hexagon. At $\omega=0$ the six corners persist. At $1/16$ the curve rounds between the same vertices, and the largest slope jump falls to $0.34\%$ of its initial value.}
+	\label{fig:hexagon}
+\end{minipage}
+
+\medskip
+\begin{minipage}{\linewidth}
+	\centering\includegraphics[width=\linewidth]{asymmetric.png}
+	\captionof{figure}{Asymmetric polygon. At both quarter tensions the edges shorten, but the sign of the correction matters: $J_{10}/J_0$ is about $126$ at $-1/4$ and $3.59$ at $+1/4$.}
+	\label{fig:asymmetric}
+\end{minipage}
 \end{document}
