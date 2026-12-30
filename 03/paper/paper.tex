@@ -118,15 +118,11 @@ The curves agree at old vertices and their difference is linear on each half-edg
 \begin{equation}\label{eq:bound}
 	D_{k+1}\le(\tfrac12+2|\omega|)D_k,\qquad E_k\le 2|\omega|D_k.
 \end{equation}
-For $|\omega|<1/4$, geometric decay makes $\sum_k E_k$ finite, so the curves are uniformly Cauchy. At $\omega=\pm1/4$ the first bound becomes inconclusive. To see why the endpoints still converge, apply the edge rule twice. The rows below multiply $(d_{i-2},d_{i-1},d_i,d_{i+1})/16$ to give two of the four resulting edges. The other two use reflected rows on a shifted stencil.
+For $|\omega|<1/4$, geometric decay makes $\sum_k E_k$ finite, so the curves are uniformly Cauchy. At $\omega=\pm1/4$, the first bound in~\eqref{eq:bound} only tells us that the longest edge cannot grow. Over two steps, however, it contracts:
 \[
-	\begin{array}{c|rr}
-		\omega & 16d''_{4i}\text{ coefficients} & 16d''_{4i+1}\text{ coefficients} \\ \hline
-		+1/4   & (-1,5,3,-3)                    & (1,-1,5,-1)                      \\
-		-1/4   & (-1,-3,7,1)                    & (1,-1,1,3)
-	\end{array}
+ D_{k+2}\leq \tfrac34 D_k.
 \]
-The largest absolute row sum is $12/16$ after scaling, hence $D_{k+2}\le3D_k/4$. The same convergence argument applies. These are sufficient bounds, not a divergence test outside the interval.
+Appendix~\ref{app:two-step} derives this bound for both signs. It guarantees uniform convergence at the endpoints as well. These bounds are sufficient conditions; they do not imply divergence outside the interval.
 
 \lead{When do slopes converge?} Put $s_i=2^k(d_i-d_{i-1})$, so $J_k=\max_i\norm{s_i}$. One step gives
 \[
@@ -210,4 +206,59 @@ Figures~\ref{fig:hexagon} and~\ref{fig:asymmetric} use the same eight tensions a
 	\captionof{figure}{Asymmetric polygon. At both quarter tensions the edges shorten, but the sign of the correction matters: $J_{10}/J_0$ is about $126$ at $-1/4$ and $3.59$ at $+1/4$.}
 	\label{fig:asymmetric}
 \end{minipage}
+
+\clearpage
+\refstepcounter{section}\label{app:two-step}
+\heading{Appendix \thesection\quad Two-step contraction at $\omega=\pm 1/4$}
+At either endpoint, applying the one-step estimate twice gives only $D_{k+2}\leq D_k$. To obtain a sharper bound, we first express each edge at level $k+2$ in terms of edges at level $k$. This lets us combine terms with opposite signs \emph{before} taking norms.
+
+\lead{One refinement.} Write $d_i^{[k]}=P_{i+1}^{[k]}-P_i^{[k]}$ and $D_k=\max_i\norm{d_i^{[k]}}$. Subtracting consecutive vertices in~\eqref{eq:step} gives the two edges that replace $d_i^{[k]}$:
+\begin{equation}\label{eq:edge-rule}
+\begin{aligned}
+ d_{2i}^{[k+1]}   &= \tfrac12 d_i^{[k]} + \omega\bigl(d_{i-1}^{[k]}-d_{i+1}^{[k]}\bigr),\\
+ d_{2i+1}^{[k+1]} &= \tfrac12 d_i^{[k]} - \omega\bigl(d_{i-1}^{[k]}-d_{i+1}^{[k]}\bigr).
+\end{aligned}
+\end{equation}
+
+\lead{A second refinement.} Each of these edges splits again, giving four edges indexed by $4i,4i+1,4i+2,4i+3$. Consider the first one at $\omega=1/4$. Using~\eqref{eq:edge-rule} at level $k+1$ gives
+\[
+ d_{4i}^{[k+2]}=\tfrac12 d_{2i}^{[k+1]}+\tfrac14\bigl(d_{2i-1}^{[k+1]}-d_{2i+1}^{[k+1]}\bigr).
+\]
+The three intermediate edges on the right are
+\[
+\begin{aligned}
+ 4d_{2i-1}^{[k+1]} &= -d_{i-2}^{[k]}+2d_{i-1}^{[k]}+d_i^{[k]},\\
+ 4d_{2i}^{[k+1]}   &=  d_{i-1}^{[k]}+2d_i^{[k]}-d_{i+1}^{[k]},\\
+ 4d_{2i+1}^{[k+1]} &= -d_{i-1}^{[k]}+2d_i^{[k]}+d_{i+1}^{[k]}.
+\end{aligned}
+\]
+Substituting and collecting coefficients, we obtain
+\[
+ d_{4i}^{[k+2]}=\tfrac1{16}\bigl(-d_{i-2}^{[k]}+5d_{i-1}^{[k]}+3d_i^{[k]}-3d_{i+1}^{[k]}\bigr).
+\]
+Each edge on the right has length at most $D_k$. The triangle inequality now gives
+\[
+ \norm{d_{4i}^{[k+2]}}\leq \frac{1+5+3+3}{16}D_k=\tfrac34D_k.
+\]
+
+\lead{All four edges and both signs.} Repeating the substitution for the other edges gives the following matrix equation. Each row describes one new edge; the first row of $M_{+}$ is the calculation above.
+\[
+ \begin{pmatrix}d_{4i}^{[k+2]}\\d_{4i+1}^{[k+2]}\\d_{4i+2}^{[k+2]}\\d_{4i+3}^{[k+2]}\end{pmatrix}
+ =\frac{1}{16}M_{\pm}
+ \begin{pmatrix}d_{i-2}^{[k]}\\d_{i-1}^{[k]}\\d_i^{[k]}\\d_{i+1}^{[k]}\\d_{i+2}^{[k]}\end{pmatrix},
+ \qquad \omega=\pm\tfrac14,
+\]
+\[
+ M_{+}=\begin{pmatrix}
+ -1&5&3&-3&0\\ 1&-1&5&-1&0\\ 0&-1&5&-1&1\\ 0&-3&3&5&-1
+ \end{pmatrix},\qquad
+ M_{-}=\begin{pmatrix}
+ -1&-3&7&1&0\\ 1&-1&1&3&0\\ 0&3&1&-1&1\\ 0&1&7&-3&-1
+ \end{pmatrix}.
+\]
+The sums of the absolute values in each row are $(12,8,8,12)$ for $M_+$ and $(12,6,6,12)$ for $M_-$. Dividing the largest sum by $16$ and taking the maximum over all edges gives
+\[
+ \boxed{D_{k+2}\leq\tfrac34 D_k\qquad\text{for both }\omega=\pm\tfrac14.}
+\]
+Since $D_{2m+1}\leq D_{2m}\leq(3/4)^m D_0$, both even and odd levels decay geometrically. By~\eqref{eq:bound}, $E_k\leq D_k/2$, so the total change $\sum_k E_k$ is finite and the polygons converge uniformly.
 \end{document}
