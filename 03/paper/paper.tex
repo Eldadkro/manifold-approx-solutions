@@ -41,7 +41,7 @@ The four-point rule~\cite{dyn1987} keeps every old vertex and inserts one point 
 		+\underbrace{\omega(d_{i-1}-d_{i+1})}_{\text{correction}}.
 	\end{aligned}
 \end{equation}
-We compute all insertions from the old NumPy array. The correction vanishes on a uniformly sampled straight line, but not necessarily on a line sampled at unequal intervals.
+The correction vanishes on a uniformly sampled straight line, but not necessarily on a line sampled at unequal intervals.
 
 \begin{minipage}{\linewidth}
 	\centering\small
@@ -75,12 +75,38 @@ We vary $\omega$ within and beyond the ranges in Table~\ref{tab:tension} to see 
 \end{minipage}
 
 \newpage
-\heading{3\quad Validation and convergence diagnostics}
-\lead{Independent checks.} Before the sweep we compared the vectorized rule with a loop using the four weights $(-\omega,1/2+\omega,1/2+\omega,-\omega)$. As a hand check, the bottom edge of the counterclockwise square $[0,2]^2$ acquires the point $(1,-1/4)$ at $\omega=1/16$. Its negative height checks the sign of the correction and the use of the closing edge. We also checked interpolation, cyclic shifts, affine transformations and preservation of the input. All 42 tests passed, including the diagnostics and the sweep output.
+\begingroup
+\setlength{\parskip}{3pt}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\heading{3\quad Development and validation}
+We used Lecture~5 to identify key $\omega$-s and plan the experiment. Before coding,
+we specified the expected behavior of the scheme through tests, based on properties of the scheme, such as those in Table~\ref{tab:validation}.
+Our NumPy implementation copies old vertices to even rows and inserts new points in odd rows. For closed polygons, we use periodic indexing. When validating the scheme against a known polynomial curve, we consider only intervals for which all four neighboring control points are available, avoiding artificial boundary conditions.
 
-\lead{Polynomial tests.} Wrapping an ordinary polynomial around a period introduces an artificial seam. For these tests we therefore inserted a point only where all four samples were available, dropping the two outermost old samples at each step. We checked uniform affine data at several tensions. For $P(t)=(t,t^3-2t^2+t+1)$, initially sampled at the integers from $-4$ to $4$, four steps at $1/16$ reproduced the exact values on each retained dyadic grid to absolute and relative tolerances of $10^{-12}$. This tests cubic reproduction, not convergence to a prescribed cubic spline. Separately, at zero tension we checked the linear interpolant along every edge of a closed polygon with corners.
+\begin{minipage}{\linewidth}
+	\centering\small
+	\captionof{table}{Five validation tests for the four-point rule.}
+	\label{tab:validation}
+	\setlength{\tabcolsep}{3pt}
+	\renewcommand{\arraystretch}{1.15}
+	\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+		\toprule
+		\textbf{Property} & \textbf{Test setup} & \textbf{Expected result} \\
+		\midrule
+		Interpolation & Closed polygon, $\omega=1/16$ & $P^{[k]}_{2^k i}=P^{[0]}_i$ exactly for $k=1,\ldots,4$. \\
+		Straight line & Equally spaced collinear points & $d_{i-1}=d_{i+1}$: every $\omega$ gives the midpoint. \\
+		Cubic reproduction & Uniform cubic samples, $\omega=1/16$ & New points lie on the cubic at every step. \\
+		Linear interpolation & Polygon with corners, $\omega=0$ & Three steps divide each edge into eight equal parts. \\
+		Periodic indexing & Square $[0,2]^2$, $\omega=1/16$ & The closing edge receives $(-1/4,1)$ on the left. \\
+		\bottomrule
+	\end{tabular*}
+\end{minipage}
 
-\lead{Three measurements.} We use Euclidean norms and include the closing edge. At each level we record
+We sampled $P(t)=(t,t^3-2t^2+t+1)$ at integers from $-4$ to $4$ and checked four refined grids with absolute and relative tolerances of $10^{-12}$. All 42 tests passed.
+
+\heading{4\quad Convergence diagnostics}
+At each level we record three quantities using Euclidean norms and including the closing edge:
 \begin{align*}
 	D_k & = \max_i\norm{d_i},                                                          &  & \text{longest edge},                    \\
 	E_k & = \max_i\norm{P^{[k+1]}_{2i+1}-\tfrac12\bigl(P^{[k]}_i+P^{[k]}_{i+1}\bigr)}, &  & \text{change from level $k$ to $k+1$},  \\
@@ -113,8 +139,9 @@ For $0<\omega\le1/8$, substituting once more gives absolute coefficient sums $1-
 \]
 The factor is strictly below one, so $\sum_k J_k<\infty$. Each child slope differs from its parent by at most $4|\omega|J_k$. The piecewise constant slopes therefore converge uniformly, and their limit is continuous since linear interpolation of adjacent slopes changes them by at most $J_k\to0$. Integrating gives a $C^1$ limit. This sufficient interval excludes zero.
 
+\par\endgroup
 \newpage
-\heading{4\quad What happens at a corner?}
+\heading{5\quad What happens at a corner?}
 The staircase makes it possible to compare a straight run and a sharp turn in the same experiment. Along its base the points $P^{[0]}_0,\ldots,P^{[0]}_4$ are equally spaced. At the first step the middle two edges receive their exact midpoints for every tension. The edge from $P^{[0]}_3$ to $P^{[0]}_4$, however, has a vertical neighbor. Substituting the coordinates into~\eqref{eq:step} gives
 \[
 	P^{[1]}_7=(0.75,-1)+\omega(0.5,-0.5).
@@ -146,7 +173,7 @@ A positive tension pushes the new point below the base, whereas a negative tensi
 \lead{A check for nonconvergence.} The dense bands at $-1/2$ are easier to interpret with a separate test. Take six periodic vertices with heights $(0,1,1,3,1,1)$. The height at the first vertex stays zero. The weights at $-1/2$ are $(1/2,0,0,1/2)$, so each new neighbor of that vertex has height one, and its previous nearest neighbors become the next nearest. This repeats indefinitely. The nearest height gap stays one as the parameter spacing tends to zero, ruling out a continuous limit for this input. We checked this invariant for six steps.
 
 \newpage
-\heading{5\quad Comparing the full tension sweep}
+\heading{6\quad Comparing the full tension sweep}
 The 129 runs produced 1,419 records over levels 0--10. At level ten, the hexagon, asymmetric polygon and staircase have 6,144, 7,168 and 16,384 vertices, respectively.
 To compare shapes of different sizes, we divide lengths and displacements by $D_0$ and slope jumps by $J_0$. Figure~\ref{fig:overview} shows every measured tension. Each point represents the end of one run, whereas Figure~\ref{fig:stairs} shows how selected runs evolved.
 
